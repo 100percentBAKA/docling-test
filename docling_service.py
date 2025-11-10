@@ -85,9 +85,19 @@ class DoclingConversionService:
                 f"Docling conversion failed with status {conv_result.status}: {source_path}"
             )
 
-        markdown = conv_result.document.export_to_markdown(
-            image_mode=self._image_mode
-        )
+        doc = conv_result.document
+        origin_name = doc.origin.filename if doc.origin and doc.origin.filename else source_path.name
+
+        page_markdowns: list[str] = []
+        for page_no in sorted(doc.pages):
+            page_header = f"<!-- page {page_no} | source: {origin_name} -->"
+            page_body = doc.export_to_markdown(
+                page_no=page_no,
+                image_mode=self._image_mode,
+            )
+            page_markdowns.append("\n".join((page_header, page_body)))
+
+        markdown = "\n\n<!-- page break -->\n\n".join(page_markdowns)
 
         destination_path.parent.mkdir(parents=True, exist_ok=True)
         destination_path.write_text(markdown, encoding="utf-8")
